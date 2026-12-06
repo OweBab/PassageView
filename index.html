@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Paste text and read it one paragraph at a time in a larger, easier-to-read format.">
+  <meta name="theme-color" content="#17191e">
+  <meta property="og:title" content="PassageView">
+  <meta property="og:description" content="Paste text and read it one paragraph at a time.">
+  <meta property="og:type" content="website">
+  <title>PassageView</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-text">
+          <span class="brand-name">PassageView</span>
+          <span class="brand-tag">Paste text. Read it one paragraph at a time.</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn" id="focusToggle" type="button" aria-pressed="false" aria-label="Toggle focus mode" title="Focus mode">
+          <span class="btn-label">Focus</span>
+        </button>
+        <button class="icon-btn" id="themeToggle" type="button" aria-pressed="false" aria-label="Switch to light theme" title="Toggle theme">
+          <span class="btn-label" id="themeLabel">Light mode</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- Input / setup panel -->
+      <section class="panel input-panel" id="inputPanel" aria-labelledby="input-heading">
+        <div class="panel-header">
+          <h1 id="input-heading">Paste your text</h1>
+          <p class="panel-sub">Paste an article, notes, or any block of text. PassageView will split it into paragraphs so you can read one at a time without losing your place.</p>
+        </div>
+        <div class="input-wrap">
+          <label class="field-label" for="citationInput">Text</label>
+          <textarea id="citationInput" class="citation-input" placeholder="Paste your text here..." spellcheck="false"></textarea>
+          <div class="input-meta">
+            <span id="inputCount" class="input-count">0 characters</span>
+            <span class="input-hint">Blank lines usually separate paragraphs. You can also drop a .txt file here.</span>
+          </div>
+        </div>
+        <div class="input-options">
+          <div class="input-option">
+            <label class="input-option-label" for="splitMode">Split by</label>
+            <select id="splitMode" class="select select-small">
+              <option value="auto">Auto (recommended)</option>
+              <option value="blank">Blank line (paragraphs)</option>
+              <option value="line">Each line</option>
+            </select>
+          </div>
+          <div class="input-option input-option-file">
+            <span class="input-option-label">Import</span>
+            <label class="btn btn-secondary btn-small file-btn" for="fileInput">
+              <span>Load .txt file</span>
+              <input type="file" id="fileInput" accept=".txt,text/plain,.md" class="file-input">
+            </label>
+          </div>
+        </div>
+        <div class="input-actions">
+          <button class="btn btn-primary" id="loadCitations" type="button">Load text</button>
+          <button class="btn btn-ghost" id="sampleBtn" type="button">Try a sample</button>
+          <button class="btn btn-ghost" id="clearInput" type="button">Clear</button>
+        </div>
+        <p class="error-msg" id="inputError" role="status" aria-live="polite"></p>
+        <p class="notice-msg" id="inputNotice" role="status" aria-live="polite"></p>
+      </section>
+
+      <!-- Workspace -->
+      <section class="workspace" id="workspace" aria-labelledby="workspace-heading">
+        <div class="workspace-top">
+          <div class="workspace-title-row">
+            <div>
+              <h2 id="workspace-heading">Your text</h2>
+            </div>
+            <div class="workspace-title-actions">
+              <button class="btn btn-ghost btn-small" id="copyAllBtn" type="button" title="Copy all paragraphs to clipboard">Copy all</button>
+              <button class="btn btn-ghost btn-small" id="downloadBtn" type="button" title="Download text as a .txt file">Download .txt</button>
+              <button class="btn btn-ghost btn-small" id="editListBtn" type="button" title="Go back and edit the pasted text">Edit text</button>
+              <button class="btn btn-ghost btn-small" id="newListBtn" type="button" title="Clear the loaded text and start over">New text</button>
+            </div>
+          </div>
+
+          <div class="progress-block">
+            <div class="progress-header">
+              <span class="progress-label" id="progressLabel">0 of 0 done</span>
+              <span class="progress-percent" id="progressPercent">0%</span>
+            </div>
+            <div class="progress-track" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+              <div class="progress-fill" id="progressFill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="workspace-body">
+          <div class="reader-column">
+            <div class="reader-card" id="readerCard">
+              <div class="reader-card-top">
+                <div class="reader-meta">
+                  <span class="citation-badge" id="citationBadge">Paragraph 1 of 1</span>
+                  <span class="status-pill" id="statusPill">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    <span id="statusText">Not done</span>
+                  </span>
+                </div>
+                <button class="icon-btn icon-btn-small" id="copyCitation" type="button" aria-label="Copy current paragraph" title="Copy paragraph">
+                  <span class="btn-label" id="copyLabel">Copy</span>
+                </button>
+              </div>
+
+              <div class="citation-display" id="citationDisplay" tabindex="0" aria-label="Current paragraph" aria-live="polite">
+                <p id="citationText" class="citation-text">Your paragraph will appear here.</p>
+              </div>
+
+              <div class="reader-controls">
+                <div class="nav-group">
+                  <button class="btn btn-secondary" id="prevBtn" type="button" aria-label="Previous paragraph">Previous</button>
+                  <button class="btn btn-secondary" id="nextBtn" type="button" aria-label="Next paragraph">Next</button>
+                  <button class="btn btn-ghost" id="nextIncompleteBtn" type="button" aria-label="Jump to next unread paragraph" title="Jump to next unread (N)">Next unread</button>
+                </div>
+                <button class="btn btn-complete" id="completeBtn" type="button" aria-pressed="false">
+                  <span id="completeBtnLabel">Mark done</span>
+                </button>
+              </div>
+            </div>
+            <p class="keyboard-hint">
+              <span class="kbd">←</span> <span class="kbd">→</span> move
+              <span class="hint-sep" aria-hidden="true">·</span>
+              <span class="kbd">C</span> mark done
+              <span class="hint-sep" aria-hidden="true">·</span>
+              <span class="kbd">N</span> next unread
+              <span class="hint-sep" aria-hidden="true">·</span>
+              <span class="kbd">F</span> focus
+            </p>
+          </div>
+
+          <aside class="settings-card" aria-labelledby="settings-heading">
+            <div class="settings-header">
+              <h3 id="settings-heading">Display</h3>
+            </div>
+
+            <div class="setting-group">
+              <div class="setting-label-row">
+                <label class="setting-label" for="fontSizeRange">Text size</label>
+                <span class="setting-value" id="fontSizeValue">28px</span>
+              </div>
+              <div class="range-row">
+                <span class="range-cap">A</span>
+                <input type="range" id="fontSizeRange" class="range" min="18" max="48" step="1" value="28">
+                <span class="range-cap range-cap-large">A</span>
+              </div>
+            </div>
+
+            <div class="setting-group">
+              <div class="setting-label-row">
+                <label class="setting-label" for="lineHeightRange">Line spacing</label>
+                <span class="setting-value" id="lineHeightValue">1.7</span>
+              </div>
+              <input type="range" id="lineHeightRange" class="range" min="1.2" max="2.4" step="0.1" value="1.7">
+            </div>
+
+            <div class="setting-group">
+              <label class="setting-label" for="fontFamilySelect">Font</label>
+              <div class="select-wrap">
+                <select id="fontFamilySelect" class="select">
+                  <option value="serif">Merriweather</option>
+                  <option value="source-serif">Source Serif</option>
+                  <option value="sans">Sans serif</option>
+                  <option value="system">System default</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="setting-group setting-group-row">
+              <div>
+                <p class="setting-label">Reset progress</p>
+                <p class="setting-note">Clear completion marks for this text.</p>
+              </div>
+              <button class="btn btn-ghost btn-small" id="resetProgress" type="button">Reset</button>
+            </div>
+          </aside>
+        </div>
+
+        <div class="list-panel" id="listPanel">
+          <button class="list-toggle" id="listToggle" type="button" aria-expanded="false" aria-controls="citationListWrap">
+            <span class="list-toggle-left">
+              <span>All paragraphs</span>
+              <span class="list-count" id="listCount">0</span>
+            </span>
+            <span class="chevron" aria-hidden="true">▾</span>
+          </button>
+          <div class="citation-list-wrap" id="citationListWrap">
+            <div class="list-tools">
+              <label class="sr-only" for="listFilter">Filter paragraphs</label>
+              <input type="search" id="listFilter" class="list-filter" placeholder="Filter paragraphs..." autocomplete="off" spellcheck="false">
+            </div>
+            <ul class="citation-list" id="citationList" aria-label="All paragraphs">
+              <!-- items injected by JS -->
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>Saved in your browser. Nothing is uploaded.</p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
